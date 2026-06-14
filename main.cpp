@@ -1,52 +1,59 @@
 // Beverage Plant Operations Tracker
-// Single-file C++ console application.
-// Concept: ONLY <iostream> is included (string comes in transitively with using namespace std).
+// A single file C++ console program that keeps track of beverage production lines.
+// Note about includes: only <iostream> is added here. The string type still works
+// because it comes along with the standard library once we open the std namespace.
 #include <iostream>
 
-// Concept: using namespace std (no std:: prefixes anywhere below)
+// Opening the std namespace lets us write cout and string without the std:: prefix.
 using namespace std;
 
 // ===================================================================
-// Concept: Namespaces  -> "Plant" holds all the production-line types
+// The Plant namespace gathers every production line class in one group
+// so the names stay organized and do not clash with other code.
 // ===================================================================
 namespace Plant {
 
-    // Concept: Constants & literals (a plant-wide configuration constant)
-    const int MAX_LINES = 10;             // constant integer literal
-    const double STANDARD_SHIFT_HOURS = 8.0; // constant double literal
+    // A constant keeps the same value for the whole run of the program.
+    const int MAX_LINES = 10;                // largest number of lines we can store
+    const double STANDARD_SHIFT_HOURS = 8.0; // length of one normal work shift
 
     // ===============================================================
-    // Concept: Abstract base class + Encapsulation
-    //          ProductionLine is abstract because of a pure virtual.
+    // ProductionLine is an abstract base class. You cannot create an
+    // object from it directly because it holds a pure virtual function
+    // near the bottom. Its job is to act as a common parent.
     // ===============================================================
     class ProductionLine {
     protected:
-        // Concept: Encapsulation (protected data shared with derived classes)
-        string lineName;   // data type: string
-        int batchCount;    // data type: int
+        // Protected members can be used by the child classes but not by code
+        // outside this family of classes. This is part of encapsulation.
+        string lineName;   // text label for the line
+        int batchCount;    // how many batches the line has produced
 
     public:
-        // Concept: Default constructor (NOT parameterized — objects are
-        //          configured later via setters / direct assignment in main)
+        // Default constructor. It only sets safe starting values. The real data
+        // gets filled in later through the setter methods instead of the constructor.
         ProductionLine() {
             lineName = "Unnamed Line";
             batchCount = 0;
         }
 
-        // Concept: Virtual destructor in base class
+        // The destructor is virtual. That way, deleting an object through a base
+        // class pointer still calls the matching child destructor first.
         virtual ~ProductionLine() {
             cout << "[Destructor] Cleaning up line: " << lineName << endl;
         }
 
-        // Concept: Encapsulation (public getters/setters for private-ish state)
+        // Getters and setters give controlled access to the private data.
+        // Other code reads or changes the values only through these methods.
         void setLineName(string name) { lineName = name; }
         string getLineName() { return lineName; }
         void setBatchCount(int count) { batchCount = count; }
         int getBatchCount() { return batchCount; }
 
-        // Concept: Method overloading (same name, different parameter lists)
+        // Two methods share the name logProduction but take different parameters.
+        // Reusing one name with different argument lists is called method overloading.
         void logProduction(int batches) {
-            batchCount = batchCount + batches; // Concept: Arithmetic operator (+)
+            batchCount = batchCount + batches; // addition updates the running total
             cout << "Logged " << batches << " batch(es) to " << lineName << endl;
         }
         void logProduction(int batches, string note) {
@@ -55,31 +62,34 @@ namespace Plant {
                  << " | Note: " << note << endl;
         }
 
-        // Concept: Operator overloading (+ combines the batch totals of two lines)
+        // Here we give the + operator a new meaning. Writing lineA + lineB now
+        // returns the sum of their batch totals. This is operator overloading.
         int operator+(ProductionLine &other) {
             return batchCount + other.batchCount;
         }
 
-        // Concept: Pure virtual function (makes the class abstract)
+        // A pure virtual function. The "= 0" part means every child must write its
+        // own version, and it is what turns this class into an abstract class.
         virtual void generateReport() = 0;
     };
 
     // ===============================================================
-    // Concept: Single + Hierarchical inheritance
-    //          CarbonatedLine derives from ProductionLine.
+    // CarbonatedLine is built on top of ProductionLine. One child from
+    // one parent is single inheritance. Because a second class below
+    // also uses the same parent, the overall design is hierarchical.
     // ===============================================================
     class CarbonatedLine : public ProductionLine {
     private:
-        // Concept: Encapsulation (private members specific to this line)
+        // Private data that only a carbonated line needs to remember.
         int bottlesPerMin;
         double co2Pressure;
 
     public:
-        CarbonatedLine() {            // default constructor
+        CarbonatedLine() {            // default constructor sets starting values
             bottlesPerMin = 0;
             co2Pressure = 0.0;
         }
-        ~CarbonatedLine() {           // Concept: Destructor in derived class
+        ~CarbonatedLine() {           // child destructor, runs before the parent one
             cout << "[Destructor] Carbonated line shutting down." << endl;
         }
 
@@ -88,7 +98,9 @@ namespace Plant {
         int getBottlesPerMin() { return bottlesPerMin; }
         double getCo2Pressure() { return co2Pressure; }
 
-        // Concept: Runtime polymorphism via overriding the virtual function
+        // This is the carbonated version of generateReport. When the program calls
+        // it through a base pointer, it picks this version on its own at run time.
+        // That behavior is runtime polymorphism.
         void generateReport() {
             cout << "--- Carbonated Line Report ---" << endl;
             cout << "Name        : " << lineName << endl;
@@ -99,7 +111,8 @@ namespace Plant {
     };
 
     // ===============================================================
-    // Concept: Hierarchical inheritance (second class from same base)
+    // A second child of ProductionLine. Two classes sharing the same
+    // parent is what makes the structure hierarchical.
     // ===============================================================
     class NonCarbonatedLine : public ProductionLine {
     private:
@@ -120,7 +133,8 @@ namespace Plant {
         double getVolumeLiters() { return volumeLiters; }
         double getTemperature() { return temperature; }
 
-        // Concept: Runtime polymorphism (overridden virtual function)
+        // The non carbonated version of the report. Each child answers the same
+        // call in its own way.
         void generateReport() {
             cout << "--- Non-Carbonated Line Report ---" << endl;
             cout << "Name        : " << lineName << endl;
@@ -131,8 +145,9 @@ namespace Plant {
     };
 
     // ===============================================================
-    // Concept: Multilevel inheritance
-    //          FlavoredCarbonatedLine -> CarbonatedLine -> ProductionLine
+    // FlavoredCarbonatedLine inherits from CarbonatedLine, which itself
+    // inherits from ProductionLine. A chain of inheritance like this is
+    // called multilevel inheritance.
     // ===============================================================
     class FlavoredCarbonatedLine : public CarbonatedLine {
     private:
@@ -149,7 +164,8 @@ namespace Plant {
         void setFlavorName(string f) { flavorName = f; }
         string getFlavorName() { return flavorName; }
 
-        // Concept: Virtual function overriding at the deepest level
+        // The deepest class in the chain provides its own report as well. It reuses
+        // the parent getters to show the carbonation details.
         void generateReport() {
             cout << "--- Flavored Carbonated Line Report ---" << endl;
             cout << "Name        : " << lineName << endl;
@@ -163,11 +179,13 @@ namespace Plant {
 } // namespace Plant
 
 // ===================================================================
-// Concept: Second namespace -> "Report" holds free reporting helpers
+// A separate namespace named Report that holds small helper functions
+// for printing. Splitting it out keeps the printing logic on its own.
 // ===================================================================
 namespace Report {
 
-    // Concept: Function overloading (free functions, same name)
+    // Two functions with the same name but different parameters. With plain
+    // functions this is called function overloading.
     void printHeader() {
         cout << "==============================" << endl;
         cout << "  Beverage Plant Tracker" << endl;
@@ -179,9 +197,11 @@ namespace Report {
         cout << "==============================" << endl;
     }
 
-    // Concept: References (the line is passed by reference and updated in place)
+    // The line comes in by reference, so any change made inside this function
+    // affects the real object back in main. The bonus value is passed by reference too.
     void applyBonusBatches(Plant::ProductionLine &line, int &bonus) {
-        // Concept: Relational + logical operators decide if bonus applies
+        // The check below uses relational and logical operators together to decide
+        // whether the bonus is allowed.
         if (bonus > 0 && bonus <= 100) {
             line.logProduction(bonus, "Auto bonus batches");
         } else {
@@ -192,18 +212,19 @@ namespace Report {
 } // namespace Report
 
 // ===================================================================
-// main — program entry point and menu loop
+// main is where the program begins and where the menu loop lives.
 // ===================================================================
 int main() {
-    // Concept: Arrays — fixed-size array of base class pointers (max 10)
+    // An array that can hold up to ten pointers to ProductionLine. Keeping pointers
+    // to the base type lets us store the different line types side by side.
     Plant::ProductionLine *lines[Plant::MAX_LINES];
-    int lineCount = 0; // Concept: Variable (int)
+    int lineCount = 0; // how many lines are stored so far
 
-    int choice; // menu selection variable
+    int choice; // the menu number the user types
 
     Report::printHeader();
 
-    // Concept: do-while loop drives the menu
+    // A do-while loop shows the menu at least once and keeps looping until exit.
     do {
         cout << endl;
         cout << "1. Add Production Entry" << endl;
@@ -214,11 +235,11 @@ int main() {
         cout << "Enter choice: ";
         cin >> choice;
 
-        // Concept: switch statement on the menu choice
+        // The switch picks an action based on the number the user entered.
         switch (choice) {
 
             case 1: {
-                // Concept: if/else guards the array capacity
+                // Stop here with an if check when the array is already full.
                 if (lineCount >= Plant::MAX_LINES) {
                     cout << "Storage full! Cannot add more lines." << endl;
                     break;
@@ -235,14 +256,14 @@ int main() {
                 string name;
                 int batches;
                 cout << "Line name: ";
-                cin.ignore();
-                getline(cin, name);
+                cin.ignore(); // clear the leftover newline before reading a full line
+                getline(cin, name); // getline lets the name contain spaces
                 cout << "Initial batch count: ";
                 cin >> batches;
 
-                // Concept: switch building the correct derived object
+                // Depending on the type, build the right object and fill it in.
                 if (type == 1) {
-                    // Concept: Direct member assignment in main via setters
+                    // Create the object, then set each value with its setter method.
                     Plant::CarbonatedLine *c = new Plant::CarbonatedLine();
                     c->setLineName(name);
                     c->setBatchCount(batches);
@@ -253,7 +274,7 @@ int main() {
                     cin >> co2;
                     c->setBottlesPerMin(bpm);
                     c->setCo2Pressure(co2);
-                    // Concept: Runtime polymorphism — store derived in base pointer
+                    // Store the child object inside a base class pointer.
                     lines[lineCount] = c;
                     lineCount++;
                 }
@@ -300,12 +321,12 @@ int main() {
 
             case 2: {
                 Report::printHeader("All Production Lines");
-                // Concept: if/else handles the empty case
+                // Handle the empty case first so we do not print an empty list.
                 if (lineCount == 0) {
                     cout << "No lines recorded yet." << endl;
                     break;
                 }
-                // Concept: for loop iterates the array
+                // A for loop steps through the array and prints a short line each time.
                 for (int i = 0; i < lineCount; i++) {
                     cout << "[" << (i + 1) << "] "
                          << lines[i]->getLineName()
@@ -321,10 +342,10 @@ int main() {
                     cout << "No lines to report." << endl;
                     break;
                 }
-                // Concept: Runtime polymorphism — base pointer array calls the
-                //          correct overridden generateReport() for each object.
+                // This is the main polymorphism demo. The same call on a base pointer
+                // runs whichever generateReport belongs to the actual object.
                 int i = 0;
-                // Concept: while loop walking the pointer array
+                // A while loop moves through the pointer array one item at a time.
                 while (i < lineCount) {
                     lines[i]->generateReport();
                     cout << endl;
@@ -334,7 +355,7 @@ int main() {
             }
 
             case 4: {
-                // Concept: Operator overloading demonstration (+ combines totals)
+                // This option shows the overloaded + operator at work.
                 if (lineCount < 2) {
                     cout << "Need at least 2 lines to combine." << endl;
                     break;
@@ -345,21 +366,21 @@ int main() {
                 cout << "Second line index (1-" << lineCount << "): ";
                 cin >> b;
 
-                // Concept: Relational/logical validation of input indices
+                // Validate both indices using relational and logical operators.
                 if (a < 1 || a > lineCount || b < 1 || b > lineCount) {
                     cout << "Invalid indices." << endl;
                     break;
                 }
 
-                // Concept: Operator + invoked through references to base objects
+                // Calling + on the two objects returns their combined batch total.
                 int combined = (*lines[a - 1]) + (*lines[b - 1]);
                 cout << "Combined batch total of "
                      << lines[a - 1]->getLineName() << " and "
                      << lines[b - 1]->getLineName() << " = "
                      << combined << endl;
 
-                // Concept: References used to apply a bonus by reference
-                int bonus = combined / 10; // Concept: Arithmetic (integer division)
+                // Pass a line by reference so the bonus is added to the real object.
+                int bonus = combined / 10; // integer division drops the remainder
                 Report::applyBonusBatches(*lines[a - 1], bonus);
                 break;
             }
@@ -375,8 +396,8 @@ int main() {
 
     } while (choice != 5);
 
-    // Concept: for loop frees every dynamically allocated object,
-    //          triggering the virtual destructors (cleanup).
+    // One last for loop deletes every object we created. Deleting through a base
+    // pointer triggers the virtual destructors, so the memory is freed cleanly.
     for (int i = 0; i < lineCount; i++) {
         delete lines[i];
     }
